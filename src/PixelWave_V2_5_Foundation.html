@@ -358,6 +358,7 @@ body.mode-zen #settingsPanel:not(.open){pointer-events:none}
 const STORAGE_PREFIX='pw25-';
 const LEGACY_ACCENT_KEY='pw25-accent';
 const UI_MODES=['standard','glass','zen'];
+const ZEN_ACTIVITY_EVENTS=['mousemove','pointermove','pointerdown','click','touchstart','wheel'];
 const appState={
  player:{},
  background:{},
@@ -460,6 +461,10 @@ function revealHud(){
  scheduleZenHide();
 }
 
+function handleZenActivity(){
+ revealHud();
+}
+
 dom.modeButtons.forEach(button=>{
  button.addEventListener('click',()=>setUiMode(button.dataset.mode));
 });
@@ -472,13 +477,18 @@ dom.settingsBtn.addEventListener('click',openSettings);
 dom.settingsClose.addEventListener('click',closeSettings);
 dom.accent.addEventListener('input',event=>applyAccent(event.target.value));
 dom.settingsAccent.addEventListener('input',event=>applyAccent(event.target.value));
-document.addEventListener('mousemove',revealHud);
+ZEN_ACTIVITY_EVENTS.forEach(eventName=>{
+ document.addEventListener(eventName,handleZenActivity,{passive:true});
+});
 document.addEventListener('keydown',event=>{
- if(event.key==='Escape' && appState.ui.settingsOpen){
-  closeSettings();
+ if(event.key==='Escape'){
+  if(appState.ui.settingsOpen){
+   closeSettings();
+  }
+  handleZenActivity();
   return;
  }
- revealHud();
+ handleZenActivity();
 });
 
 loadSettings();
