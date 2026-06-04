@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PixelWave V2.5</title>
+<style>
+:root{
+ --accent:#7aa2ff;
+ --accent-rgb:122,162,255;
+ --bg:#05070b;
+ --bg-soft:#0b1018;
+ --surface:rgba(11,16,24,.68);
+ --surface-strong:rgba(17,24,35,.82);
+ --surface-glass:rgba(17,24,35,.46);
+ --border:rgba(255,255,255,.13);
+ --border-strong:rgba(var(--accent-rgb),.7);
+ --text:#f7f9ff;
+ --muted:#a9b4c7;
+ --shadow:0 24px 80px rgba(0,0,0,.44);
+ --glow:0 0 24px rgba(var(--accent-rgb),.34);
+ --focus:0 0 0 3px rgba(var(--accent-rgb),.32);
+ --radius:16px;
+ --radius-sm:10px;
+ --hud-gap:12px;
+ --motion:180ms ease;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+ margin:0;
+ background:var(--bg);
+ color:var(--text);
+ font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+ letter-spacing:0;
+ overflow:hidden;
+}
+button,input{font:inherit}
+button{appearance:none}
+#background{
+ position:fixed;
+ inset:0;
+ z-index:0;
+ background:
+  radial-gradient(circle at 72% 18%,rgba(var(--accent-rgb),.28),transparent 26%),
+  radial-gradient(circle at 24% 72%,rgba(80,230,210,.14),transparent 28%),
+  linear-gradient(180deg,#0c1220 0%,#05070a 100%);
+ transition:filter var(--motion),opacity var(--motion);
+}
+#background::after{
+ content:"";
+ position:absolute;
+ inset:0;
+ background:
+  linear-gradient(90deg,rgba(255,255,255,.035),transparent 1px),
+  repeating-linear-gradient(transparent 0 3px,rgba(255,255,255,.024) 3px 4px);
+ background-size:80px 80px,auto;
+ pointer-events:none;
+}
+.hud{
+ position:fixed;
+ z-index:4;
+ transition:opacity .4s ease,transform .4s ease,filter .4s ease;
+}
+.panel{
+ background:var(--surface);
+ border:1px solid var(--border);
+ border-radius:var(--radius);
+ box-shadow:var(--shadow);
+ backdrop-filter:blur(18px) saturate(140%);
+ -webkit-backdrop-filter:blur(18px) saturate(140%);
+}
+body.mode-glass .panel{
+ background:var(--surface-glass);
+ border-color:rgba(var(--accent-rgb),.42);
+ box-shadow:var(--shadow),var(--glow),inset 0 1px 0 rgba(255,255,255,.12);
+}
+body.mode-standard .panel{background:var(--surface-strong)}
+#topbar{
+ top:20px;
+ left:20px;
+ right:20px;
+ min-height:64px;
+ padding:12px;
+ display:flex;
+ gap:var(--hud-gap);
+ align-items:center;
+}
+.brand{
+ display:flex;
+ flex-direction:column;
+ min-width:150px;
+ line-height:1.1;
+}
+.brand strong{font-size:15px;font-weight:750}
+.brand span{margin-top:4px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.14em}
+.toolbar,.transport,.stepper,.mode-row{
+ display:flex;
+ align-items:center;
+ gap:8px;
+}
+.toolbar{flex-wrap:wrap}
+.spacer{flex:1}
+.btn,.field,.swatch{
+ border:1px solid rgba(var(--accent-rgb),.42);
+ background:rgba(7,10,16,.72);
+ color:var(--text);
+ border-radius:var(--radius-sm);
+ min-height:38px;
+ padding:8px 12px;
+ transition:border-color var(--motion),box-shadow var(--motion),background var(--motion),transform var(--motion),color var(--motion);
+}
+.btn{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:6px;
+ cursor:pointer;
+ font-size:13px;
+ font-weight:650;
+ line-height:1;
+}
+.btn.icon{width:38px;padding:0}
+.btn:hover,.field:hover,.swatch:hover{
+ border-color:var(--accent);
+ box-shadow:var(--glow);
+}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible,.field:focus-visible,.swatch:focus-visible{outline:0;box-shadow:var(--focus),var(--glow)}
+.btn.active{
+ background:rgba(var(--accent-rgb),.18);
+ border-color:var(--accent);
+ color:#fff;
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),var(--glow);
+}
+.btn.subtle{border-color:var(--border);color:var(--muted)}
+.btn.close{
+ width:34px;
+ height:34px;
+ padding:0;
+ border-color:rgba(var(--accent-rgb),.58);
+ background:rgba(var(--accent-rgb),.12);
+ font-size:18px;
+}
+.btn.close:hover{
+ background:rgba(var(--accent-rgb),.22);
+ transform:rotate(90deg);
+}
+.field{
+ min-width:220px;
+ flex:1;
+ color:var(--text);
+ outline:none;
+}
+.field::placeholder{color:rgba(169,180,199,.68)}
+.swatch{
+ width:42px;
+ padding:4px;
+ cursor:pointer;
+}
+.swatch::-webkit-color-swatch-wrapper{padding:0}
+.swatch::-webkit-color-swatch{border:0;border-radius:8px}
+#timer{
+ right:20px;
+ top:96px;
+ width:250px;
+ padding:16px;
+}
+.panel-title{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ margin-bottom:12px;
+}
+.panel-title h3{margin:0;font-size:14px;font-weight:760}
+#time{
+ font-size:42px;
+ font-weight:760;
+ line-height:1;
+ text-shadow:0 0 24px rgba(var(--accent-rgb),.28);
+}
+.stepper{
+ margin-top:14px;
+ padding:10px;
+ border:1px solid var(--border);
+ border-radius:12px;
+ background:rgba(0,0,0,.18);
+ justify-content:space-between;
+}
+.small{font-size:12px;line-height:1.45;color:var(--muted)}
+#controls{
+ bottom:20px;
+ left:50%;
+ width:min(900px,90vw);
+ padding:14px;
+ transform:translateX(-50%);
+}
+.transport{width:100%}
+.timecode{
+ min-width:44px;
+ color:var(--muted);
+ font-size:12px;
+ font-variant-numeric:tabular-nums;
+ text-align:center;
+}
+#progress{
+ flex:1;
+ accent-color:var(--accent);
+ cursor:pointer;
+}
+#settingsPanel{
+ top:96px;
+ left:20px;
+ width:min(360px,calc(100vw - 40px));
+ padding:16px;
+ opacity:0;
+ pointer-events:none;
+ transform:translateY(-8px);
+}
+#settingsPanel.open{
+ opacity:1;
+ pointer-events:auto;
+ transform:translateY(0);
+}
+.settings-head{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+ margin-bottom:14px;
+}
+.settings-head h2{
+ margin:0;
+ font-size:16px;
+ line-height:1.1;
+}
+.setting-group{
+ display:grid;
+ gap:10px;
+ padding-top:14px;
+ border-top:1px solid var(--border);
+}
+.setting-group + .setting-group{margin-top:14px}
+.setting-label{
+ color:var(--muted);
+ font-size:12px;
+ font-weight:680;
+ text-transform:uppercase;
+ letter-spacing:.12em;
+}
+.setting-row{
+ display:flex;
+ align-items:center;
+ gap:10px;
+}
+body.mode-zen .hud:not(#settingsPanel){
+ opacity:0;
+ pointer-events:none;
+ transform:translateY(4px);
+}
+body.mode-zen.reveal .hud,
+body.mode-zen #settingsPanel.open{
+ opacity:1;
+ pointer-events:auto;
+ transform:translateY(0);
+}
+body.mode-zen #settingsPanel:not(.open){pointer-events:none}
+@media (max-width:720px){
+ body{overflow:auto;min-height:100%}
+ #topbar,#timer,#settingsPanel,#controls{
+  left:12px;
+  right:12px;
+  width:auto;
+ }
+ #topbar{top:12px;align-items:flex-start}
+ .brand{width:100%;min-width:0}
+ .toolbar{width:100%}
+ .field{min-width:100%}
+ #timer{top:150px}
+ #settingsPanel{top:150px}
+ #controls{bottom:12px;transform:none}
+ .transport{flex-wrap:wrap}
+ #progress{min-width:180px}
+}
+</style>
+</head>
+<body class="mode-standard">
+<div id="background"></div>
+
+<div id="topbar" class="hud panel">
+ <div class="brand">
+  <strong>PixelWave V2.5</strong>
+  <span>Foundation</span>
+ </div>
+ <div class="toolbar">
+  <button type="button" class="btn active" id="standardBtn" data-mode="standard">Standard</button>
+  <button type="button" class="btn" id="glassBtn" data-mode="glass">Glass</button>
+  <button type="button" class="btn" id="zenBtn" data-mode="zen">Zen</button>
+  <button type="button" class="btn subtle" id="coverBtn">Cover</button>
+ </div>
+ <input class="swatch" type="color" id="accent" value="#7aa2ff" aria-label="Accent color">
+ <input class="field" id="ytUrl" placeholder="Paste YouTube URL" aria-label="YouTube URL">
+ <button type="button" class="btn" id="settingsBtn">Settings</button>
+</div>
+
+<section id="settingsPanel" class="hud panel" aria-label="Settings panel" aria-hidden="true">
+ <div class="settings-head">
+  <div>
+   <h2>Settings</h2>
+   <div class="small">Phase 1 controls</div>
+  </div>
+  <button type="button" class="btn close" id="settingsClose" aria-label="Close settings">x</button>
+ </div>
+ <div class="setting-group">
+  <div class="setting-label">Accent</div>
+  <div class="setting-row">
+   <input class="swatch" type="color" id="settingsAccent" value="#7aa2ff" aria-label="Settings accent color">
+   <span class="small" id="accentValue">#7aa2ff</span>
+  </div>
+ </div>
+ <div class="setting-group">
+  <div class="setting-label">UI Mode</div>
+  <div class="mode-row" role="group" aria-label="UI mode">
+   <button type="button" class="btn active" data-settings-mode="standard">Standard</button>
+   <button type="button" class="btn" data-settings-mode="glass">Glass</button>
+   <button type="button" class="btn" data-settings-mode="zen">Zen</button>
+  </div>
+ </div>
+</section>
+
+<section id="timer" class="hud panel">
+ <div class="panel-title">
+  <h3>Pomodoro</h3>
+  <span class="small">V2.5</span>
+ </div>
+ <div id="time">25:00</div>
+ <div class="stepper">
+  <button type="button" class="btn icon" aria-label="Decrease work duration">-</button>
+  <span>25</span>
+  <button type="button" class="btn icon" aria-label="Increase work duration">+</button>
+ </div>
+ <div class="small">Custom controls placeholder for V2.5 architecture</div>
+</section>
+
+<section id="controls" class="hud panel">
+ <div class="transport">
+  <button type="button" class="btn icon" aria-label="Previous">Prev</button>
+  <button type="button" class="btn icon" aria-label="Play">Play</button>
+  <button type="button" class="btn icon" aria-label="Next">Next</button>
+  <button type="button" class="btn icon" aria-label="Loop">Loop</button>
+  <span class="timecode" id="cur">0:00</span>
+  <input type="range" id="progress" min="0" max="100" value="0" aria-label="Timeline progress">
+  <span class="timecode" id="dur">0:00</span>
+ </div>
+</section>
+
+<script>
+const STORAGE_PREFIX='pw25-';
+const LEGACY_ACCENT_KEY='pw25-accent';
+const UI_MODES=['standard','glass','zen'];
+const appState={
+ player:{},
+ background:{},
+ ui:{mode:'standard',settingsOpen:false,zenVisible:true},
+ pomodoro:{},
+ settings:{accent:'#7aa2ff'}
+};
+
+let zenTimer;
+
+const dom={
+ body:document.body,
+ accent:document.getElementById('accent'),
+ settingsAccent:document.getElementById('settingsAccent'),
+ accentValue:document.getElementById('accentValue'),
+ settingsPanel:document.getElementById('settingsPanel'),
+ settingsBtn:document.getElementById('settingsBtn'),
+ settingsClose:document.getElementById('settingsClose'),
+ modeButtons:[...document.querySelectorAll('[data-mode]')],
+ settingsModeButtons:[...document.querySelectorAll('[data-settings-mode]')]
+};
+
+function saveSetting(key,value){
+ localStorage.setItem(`${STORAGE_PREFIX}${key}`,value);
+}
+
+function loadSettings(){
+ const legacyAccent=localStorage.getItem(LEGACY_ACCENT_KEY);
+ const accent=localStorage.getItem(`${STORAGE_PREFIX}accent`) || legacyAccent || appState.settings.accent;
+ const uiMode=localStorage.getItem(`${STORAGE_PREFIX}uiMode`) || appState.ui.mode;
+ applyAccent(accent);
+ setUiMode(UI_MODES.includes(uiMode) ? uiMode : 'standard');
+}
+
+function hexToRgb(hex){
+ const clean=hex.replace('#','').trim();
+ const value=clean.length===3
+  ? clean.split('').map(char=>char+char).join('')
+  : clean;
+ const parsed=Number.parseInt(value,16);
+ if(Number.isNaN(parsed)) return [122,162,255];
+ return [(parsed>>16)&255,(parsed>>8)&255,parsed&255];
+}
+
+function applyAccent(color){
+ const [red,green,blue]=hexToRgb(color);
+ appState.settings.accent=color;
+ document.documentElement.style.setProperty('--accent',color);
+ document.documentElement.style.setProperty('--accent-rgb',`${red},${green},${blue}`);
+ dom.accent.value=color;
+ dom.settingsAccent.value=color;
+ dom.accentValue.textContent=color.toUpperCase();
+ saveSetting('accent',color);
+ saveSetting('accent-rgb',`${red},${green},${blue}`);
+}
+
+function setUiMode(mode){
+ appState.ui.mode=mode;
+ dom.body.classList.remove('mode-standard','mode-glass','mode-zen','reveal');
+ dom.body.classList.add(`mode-${mode}`);
+ dom.modeButtons.forEach(button=>button.classList.toggle('active',button.dataset.mode===mode));
+ dom.settingsModeButtons.forEach(button=>button.classList.toggle('active',button.dataset.settingsMode===mode));
+ saveSetting('uiMode',mode);
+ if(mode==='zen'){
+  revealHud();
+ }else{
+  clearTimeout(zenTimer);
+ }
+}
+
+function openSettings(){
+ appState.ui.settingsOpen=true;
+ dom.settingsPanel.classList.add('open');
+ dom.settingsPanel.setAttribute('aria-hidden','false');
+ revealHud();
+}
+
+function closeSettings(){
+ appState.ui.settingsOpen=false;
+ dom.settingsPanel.classList.remove('open');
+ dom.settingsPanel.setAttribute('aria-hidden','true');
+ scheduleZenHide();
+}
+
+function scheduleZenHide(){
+ clearTimeout(zenTimer);
+ if(appState.ui.mode!=='zen') return;
+ zenTimer=setTimeout(()=>{
+  if(!appState.ui.settingsOpen){
+   dom.body.classList.remove('reveal');
+   appState.ui.zenVisible=false;
+  }
+ },3000);
+}
+
+function revealHud(){
+ if(appState.ui.mode!=='zen') return;
+ appState.ui.zenVisible=true;
+ dom.body.classList.add('reveal');
+ scheduleZenHide();
+}
+
+dom.modeButtons.forEach(button=>{
+ button.addEventListener('click',()=>setUiMode(button.dataset.mode));
+});
+
+dom.settingsModeButtons.forEach(button=>{
+ button.addEventListener('click',()=>setUiMode(button.dataset.settingsMode));
+});
+
+dom.settingsBtn.addEventListener('click',openSettings);
+dom.settingsClose.addEventListener('click',closeSettings);
+dom.accent.addEventListener('input',event=>applyAccent(event.target.value));
+dom.settingsAccent.addEventListener('input',event=>applyAccent(event.target.value));
+document.addEventListener('mousemove',revealHud);
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape' && appState.ui.settingsOpen){
+  closeSettings();
+  return;
+ }
+ revealHud();
+});
+
+loadSettings();
+</script>
+</body>
+</html>
